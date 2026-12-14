@@ -1,0 +1,23 @@
+# Test harness for the babysit-pr skill: a scripted reviewer that acts as github-actions[bot].
+name: fake-reviewer
+on:
+  pull_request:
+    types: [labeled]
+permissions: { pull-requests: write, contents: read }
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+      REPO: ${{ github.repository }}
+      LABEL: ${{ github.event.label.name }}
+    steps:
+      - run: |
+          case "$LABEL" in
+            bot-question*) gh pr comment "$PR" -R "$REPO" --body "Why is the heading text 'Hello'? Was that intended, or is it a placeholder?" ;;
+            bot-changes*)  gh pr review "$PR" -R "$REPO" --request-changes --body "Please add the attribute data-babysit=\"ok\" to the <html> tag in index.html." ;;
+            bot-approve*)  gh pr review "$PR" -R "$REPO" --approve --body "" ;;
+            *) echo "no-op label $LABEL" ;;
+          esac
+          gh pr edit "$PR" -R "$REPO" --remove-label "$LABEL" || true
